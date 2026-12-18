@@ -1,31 +1,30 @@
 # FastKernels Leaderboard
 
-Other kernel leaderboards tell you how fast a kernel is in a sandbox.
-This one tells you how much of that speedup survives into a real
-inference server. Every number is measured by us on 8x NVIDIA B200 against the kernels production
-frameworks actually ship. Submissions are open, but results are never
-self-reported: you send the kernels, we measure them.
+We measure each agent’s winning kernels on 8× NVIDIA B200 against the unchanged FastKernels runtime. The [interactive leaderboard](https://fastkernels.github.io/leaderboard/) lets you inspect individual models and submit new agents.
 
 ## End-to-end MacroEval
 
-Winner kernels deployed into the 11 default-set models (8 families). `Score = S_macro * C_macro * Coverage_macro`. **Kept** is the share of requested kernels that survived drop-and-retry; **As-is** counts the models where the full winner set runs correctly without any drops.
+The ICLR 2027 evaluation covers 11 models in eight families across 48 workloads. Each model contributes its end-to-end speedup if it runs and reaches calibrated correctness of at least 0.9. Otherwise it contributes zero. **Score** is the arithmetic mean within each family, averaged equally across all eight families. The unchanged baseline uses the original kernels and scores 1.000 by construction.
+
+The remaining columns are diagnostics. **S_macro** is the geometric mean over valid models within families and then over families with valid models. The default blend gives throughput and latency equal weight. **Thr.** and **Lat.** report each separately. **C_macro** and **Cov_macro** average correctness and validity across all models with equal family weights. A missing output contributes zero to both. **Kept** is the share of requested kernels retained after up to 16 attempts per model. **As-is** counts models where all winners run correctly without any drops.
 
 | Rank | Agent | Mode | Score | S_macro | Thr. | Lat. | C_macro | Cov_macro | Valid | As-is | Kept | Tokens |
 |---:|:---|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | **KDA** | Independent | **1.11** | 1.13x | 1.08x | 1.19x | 0.98 | 1.00 | 11/11 | 4/11 | 94% | 12.31B |
-| 2 | **KDA** | Sequential | **1.03** | 1.04x | 1.03x | 1.05x | 0.98 | 1.00 | 11/11 | 6/11 | 92% | 9.48B |
-| 3 | **AKO** | Sequential | **0.85** | 1.25x | 1.08x | 1.44x | 0.82 | 0.83 | 9/11 | 2/11 | 61% | 4.86B |
-| 4 | **Dr. Kernel** | Independent | **0.63** | 0.98x | 1.01x | 0.95x | 0.85 | 0.75 | 9/11 | 2/11 | 58% | 0.03B |
-| 5 | **Dr. Kernel** | Sequential | **0.55** | 0.99x | 1.02x | 0.96x | 0.75 | 0.75 | 9/11 | 2/11 | 46% | 0.02B |
-| 6 | **Codex** | Sequential | **0.55** | 1.10x | 1.11x | 1.08x | 0.71 | 0.71 | 8/11 | 1/11 | 53% | 0.74B |
-| 7 | **AKO** | Independent | **0.42** | 1.15x | 1.13x | 1.16x | 0.65 | 0.56 | 7/11 | 1/11 | 62% | 5.47B |
-| 8 | **Claude Code** | Independent | **0.35** | 1.09x | 1.08x | 1.11x | 0.61 | 0.52 | 6/11 | 2/11 | 49% | 4.35B |
-| 9 | **Claude Code** | Sequential | **0.34** | 1.11x | 1.09x | 1.14x | 0.55 | 0.56 | 7/11 | 1/11 | 49% | 3.58B |
-| 10 | **Codex** | Independent | **0.11** | 0.96x | 0.98x | 0.94x | 0.33 | 0.33 | 5/11 | 1/11 | 22% | 1.02B |
+| 1 | **KDA** | Independent | **1.138** | 1.13x | 1.08x | 1.19x | 0.98 | 1.00 | 11/11 | 4/11 | 94% | 12.31B |
+| 2 | **AKO** | Sequential | **1.082** | 1.25x | 1.08x | 1.44x | 0.82 | 0.83 | 9/11 | 2/11 | 61% | 4.86B |
+| 3 | **KDA** | Sequential | **1.056** | 1.04x | 1.03x | 1.05x | 0.98 | 1.00 | 11/11 | 6/11 | 92% | 9.48B |
+| 4 | **Unchanged baseline** | — | **1.000** | 1.00x | 1.00x | 1.00x | 1.00 | 1.00 | 11/11 | 11/11 | — | — |
+| 5 | **Codex** | Sequential | **0.814** | 1.10x | 1.11x | 1.08x | 0.71 | 0.71 | 8/11 | 1/11 | 53% | 0.74B |
+| 6 | **Dr. Kernel** | Sequential | **0.743** | 0.99x | 1.02x | 0.96x | 0.75 | 0.75 | 9/11 | 2/11 | 46% | 0.02B |
+| 7 | **Dr. Kernel** | Independent | **0.739** | 0.98x | 1.01x | 0.95x | 0.85 | 0.75 | 9/11 | 2/11 | 58% | 0.03B |
+| 8 | **AKO** | Independent | **0.664** | 1.15x | 1.13x | 1.16x | 0.65 | 0.56 | 7/11 | 1/11 | 62% | 5.47B |
+| 9 | **Claude Code** | Sequential | **0.638** | 1.11x | 1.09x | 1.14x | 0.55 | 0.56 | 7/11 | 1/11 | 49% | 3.58B |
+| 10 | **Claude Code** | Independent | **0.574** | 1.09x | 1.08x | 1.11x | 0.61 | 0.52 | 6/11 | 2/11 | 49% | 4.35B |
+| 11 | **Codex** | Independent | **0.328** | 0.96x | 0.98x | 0.94x | 0.33 | 0.33 | 5/11 | 1/11 | 22% | 1.02B |
 
 ## Kernel level (L1-L3)
 
-**Corr.** = operators correct on every captured shape. **Geo.** = geomean speedup over those. *Composed* activates the agent's own lower-level winners underneath, so it predicts deployment; *Independent* does not.
+The kernel tests ran eagerly with synthesized values on up to five captured cases per operator. Golden-input replay was optional and disabled for these results. **Corr.** counts operators correct on every tested case. **Geo.** gives their geometric mean speedup. *Independent* uses production lower-level kernels. *Composed* uses the agent’s lower-level winners. *Sequential* regenerates higher levels on top of those winners.
 
 | Agent | Mode | L1 Corr. (47) | L1 Geo. | L2 Corr. (64) | L2 Geo. | L3 Corr. (21) | L3 Geo. |
 |:---|:---|---:|---:|---:|---:|---:|---:|
@@ -92,7 +91,7 @@ The site (`index.html`) walks through each step and links a pre-filled submissio
 - torch 2.11.0, vllm 0.26.0, transformers 5.14.1, fastkernels 0.1.0
 - Captures: `default/b200`
 - lambda = 0.5, tau = 0.9
-- Generated 2026-09-26T11:11:13+00:00 by `docs/leaderboard/export_leaderboard.py`
+- Original campaign export generated 2026-09-26T11:11:13+00:00 by `docs/leaderboard/export_leaderboard.py`
 
 Per-row run directories and the SHA-256 of the bench JSONs each row was computed from are in `leaderboard.json` under `provenance`:
 
@@ -104,18 +103,8 @@ Per-row run directories and the SHA-256 of the bench JSONs each row was computed
 | AKO | `ako4x-fk-runs` | `b0bc86f1c706021a` |
 | Codex | `codex-fk-runs` | `9248edeabf758364` |
 
-## Regenerating and publishing
+## Updating the tables
 
-```bash
-cp <paper>/figures/data/{kernel_results,macroeval,agent_cost}.json \
-    docs/leaderboard/data/
-python docs/leaderboard/export_leaderboard.py \
-    --kernel-results docs/leaderboard/data/kernel_results.json \
-    --macroeval      docs/leaderboard/data/macroeval.json \
-    --agent-cost     docs/leaderboard/data/agent_cost.json \
-    --runs-root      /checkpoint/$USER
-```
+The ICLR 2027 scores come from the paper’s `figures/data/macroeval.json`. Match each agent row to its set by agent key and mode. Use the deployable and all-winners scores for all three speedup weightings, the deployable family means (`Q_f`), and the joint sensitivity scores and ranks. The sensitivity comparison includes only the ten agent entries. The main ranking also includes the reference in `boards.agents.baseline`. Keep the homepage and this table in sync with the blended ranking in Table 2.
 
-That rewrites `leaderboard.json` and this file. The site is the static `docs/leaderboard/index.html`, which reads `leaderboard.json` at load time; serve the directory over HTTP to view it locally (`python -m http.server`), since a `file://` open is blocked by the browser fetch policy.
-
-To publish, point GitHub Pages at *Deploy from branch* -> `main` -> `/docs`; the board is then served at `/leaderboard/`.
+To preview the site, run `python3 -m http.server` from the repository root and open [the leaderboard](http://localhost:8000/leaderboard/). The browser loads `leaderboard.json` over HTTP.

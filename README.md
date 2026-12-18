@@ -1,6 +1,6 @@
 # fastkernels.github.io
 
-Project page for **FastKernels: Benchmarking GPU Kernel Generation in Production**.
+Project page for **FastKernels: Benchmarking GPU Kernel Generation in Production** (ICLR 2027).
 
 - Paper: <https://arxiv.org/abs/2605.23215>
 - Code: <https://github.com/Snowflake-AI-Research/fastkernels>

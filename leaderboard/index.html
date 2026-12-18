@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FastKernels Leaderboard: kernel agents, scored end to end</title>
+<title>FastKernels Leaderboard: kernel agents, scored end to end | ICLR 2027</title>
 <meta name="description" content="How much of a kernel agent's speedup survives into a real inference server. Kernel agents scored end to end with MacroEval on NVIDIA B200.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234f46e5'/%3E%3Cstop offset='1' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M18 5 8 18h7l-2 9 10-13h-7z' fill='white'/%3E%3C/svg%3E">
 <script>
@@ -316,7 +316,7 @@
     border: 1px solid var(--line);
   }
   .formula .t { padding: 6px 12px; border-radius: 9px; background: var(--panel); border: 1px solid var(--line); }
-  .formula .op { color: var(--muted); font-weight: 500; }
+  .formula > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; text-align: center; }
   .metric-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .mcard { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; border-top: 3px solid var(--mc); }
   .mcard h3 { margin: 0 0 6px; font-size: 1rem; }
@@ -464,9 +464,8 @@
     <span class="eyebrow"><span class="dot"></span><span id="eyebrow">Kernel agents, scored end to end</span></span>
     <h1>Kernel speedups that <span class="grad">survive production</span>.</h1>
     <p class="lede">
-  Other kernel leaderboards tell you how fast a kernel is in a sandbox.
-      This one tells you how much of that speedup survives into a real inference server,
-      measured against the kernels production frameworks actually ship.
+      We install each agent's winning kernels in full models and run real requests.
+      MacroEval measures the speedup over the unchanged FastKernels runtime, giving zero credit to models that fail.
     </p>
     <div class="hero-cta">
       <a class="btn btn-primary btn-lg" href="#submit">
@@ -566,7 +565,7 @@
     <div class="tabpanel" data-panel="kernel" role="tabpanel" hidden>
       <div class="callout" id="kernel-callout"></div>
       <div class="tab-intro">
-        <p><b>Corr.</b>: operators correct on every captured shape. <b>Geo.</b>: geomean speedup over the correct ones. <b>fast<sub>p</sub></b>: correct and more than <i>p</i>&times; faster than production. <em>Composed</em> activates the agent's own lower-level winners underneath, so it predicts deployment; <em>Independent</em> does not.</p>
+        <p><b>Corr.</b>: operators correct on every tested case. <b>Geo.</b>: geomean speedup over the correct ones. <b>fast<sub>p</sub></b>: correct and more than <i>p</i>&times; faster than production. <em>Composed</em> uses the agent’s own lower-level winners. <em>Independent</em> uses the production kernels underneath.</p>
         <div class="control">
           <span class="control-label">Mode</span>
           <div class="seg" data-key="kMode">
@@ -589,7 +588,7 @@
 
     <div class="tabpanel" data-panel="cost" role="tabpanel" hidden>
       <div class="cost-grid" id="cost-charts"></div>
-      <p class="fine">Agent-hours sum each operator's wall-clock generation time, including relaunches; operators run in parallel, so this is not campaign wall-clock time. Tokens include input, output (with reasoning), and cached context.</p>
+      <p class="fine">Agent-hours sum each operator's wall-clock generation time, including relaunches; operators run in parallel, so this is not campaign wall-clock time. Tokens include input, output (with reasoning), and cached context. Each agent ran in its default configuration without a shared token cap. KDA used an additional GPT reviewer. These results compare complete systems with different budgets.</p>
       <h3 style="margin:24px 0 4px;font-size:1.02rem">Provenance</h3>
       <p class="sub" style="margin-bottom:10px">The run directory behind each agent, and the SHA-256 of the bench JSONs its kernel-level numbers were computed from.</p>
       <div class="table-wrap"><table id="t-prov"></table></div>
@@ -604,34 +603,38 @@
     <div class="panel-head">
       <div>
         <h2>How scoring works</h2>
-        <p class="sub">MacroEval, as defined in the FastKernels paper. The kernel-level bench gives agents fast feedback; the end-to-end run is the ground truth this leaderboard reports.</p>
+        <p class="sub">A model earns its end-to-end speedup if it runs and its calibrated correctness reaches &tau; = <span data-bind="tau">0.9</span>.
+          Otherwise it earns zero. Average these contributions across all models in each family, then average the family scores.
+          Both means are arithmetic. Every family keeps its weight, even if all its models fail.</p>
       </div>
     </div>
     <div class="formula">
-      <span>Score</span><span class="op">=</span>
-      <span class="t">S<sub>macro</sub></span><span class="op">&times;</span>
-      <span class="t">C<sub>macro</sub></span><span class="op">&times;</span>
-      <span class="t">Coverage<sub>macro</sub></span>
+      <div>Family score = <span class="t">Mean speedup including zeros</span></div>
+      <div>Score = <span class="t">Mean of family scores</span></div>
     </div>
+    <h3>Diagnostics reported separately</h3>
     <div class="metric-cards">
       <div class="mcard" style="--mc: var(--accent)">
         <h3>Speedup &middot; S<sub>macro</sub></h3>
-        <p>Throughput and latency speedups over the production kernels, blended geometrically (&lambda; = <span data-bind="lambda">0.5</span>), averaged over the valid models in each family, then across families.</p>
+        <p>Each model blends throughput and latency speedups geometrically (&lambda; = <span data-bind="lambda">0.5</span> by default).
+          This diagnostic takes geometric means over valid models, then over families with at least one valid model.</p>
       </div>
       <div class="mcard" style="--mc: var(--pos)">
         <h3>Correctness &middot; C<sub>macro</sub></h3>
-        <p>Each model's output discrepancy (tokens, embeddings, IoU, trajectories, &hellip;) mapped to [0,&nbsp;1]: full credit below the model's own noise floor, none once the output is half as far off as an unrelated one.</p>
+        <p>Request scores fall from 1 at the model's noise floor to 0 at a discrepancy of 0.5.
+          We average across requests, models within each family, and families. Missing outputs receive zero.</p>
       </div>
       <div class="mcard" style="--mc: var(--warn)">
         <h3>Coverage<sub>macro</sub></h3>
-        <p>Share of models whose correctness clears &tau; = <span data-bind="tau">0.9</span>. Crashes, hangs, NaNs, and wrong outputs are invalid and earn no speedup credit.</p>
+        <p>The fraction of models that run correctly in each family, averaged across families.
+          Crashes, hangs, NaNs, empty subsets, and below-threshold results all count as invalid.</p>
       </div>
     </div>
     <ol class="pipeline">
       <li><b>Capture</b>Real workloads record every operator's shapes on the production path.</li>
-      <li><b>Kernel bench</b>Each candidate vs. the production kernel on captured cases, in an isolated process.</li>
+      <li><b>Kernel bench</b>Eager execution on up to five cases per operator, with values synthesized from captured shapes.</li>
       <li><b>Winner gate</b>Every case correct and a geomean speedup of at least 1&times;.</li>
-      <li><b>Deploy</b>Winners swapped into all <span data-bind="nModels">11</span> models; kernels that crash or corrupt a model are dropped and the model re-run.</li>
+      <li><b>Deploy</b>Test winners in <span data-bind="nModels">11</span> models on real requests, with up to 16 attempts per model to find a working subset.</li>
       <li><b>MacroEval</b>Scored against a same-session baseline and a noise run that calibrates each model's threshold.</li>
     </ol>
   </section>
@@ -726,7 +729,7 @@
     <div class="faq" id="faq-list">
       <details>
         <summary>Do I need 8&times; B200 to submit?</summary>
-        <p>No. You need a GPU to iterate with <code>fastkernels bench</code>, and capturing the largest default-set models (up to TP&nbsp;4) needs a multi-GPU node. Your local numbers are for your own feedback: every number on the leaderboard is measured by the maintainers on locked-clock B200s, against a baseline run in the same session.</p>
+        <p>No. You need a GPU to iterate with <code>fastkernels bench</code>, and capturing the largest default-set models (up to TP&nbsp;4) needs a multi-GPU node. Your local numbers are for your own feedback: the maintainers measure every agent on locked-clock B200s, against a baseline run in the same session.</p>
       </details>
       <details>
         <summary>What counts as a winning kernel?</summary>
@@ -738,15 +741,30 @@
       </details>
       <details>
         <summary>What happens when a kernel breaks a model?</summary>
-        <p>The offending kernel (named in the traceback, or found by bisection) is dropped and the model is re-run. The first subset that runs correctly is the <em>deployable subset</em>, which is what the leaderboard scores. <b>Kept</b> shows how many requested kernels survived, and <b>As-is</b> shows on how many models the unmodified winner set already ran correctly.</p>
+        <p>Each agent gets 16 attempts per model, including probes. Each attempt runs in a fresh process with a three-hour timeout.
+          A crash drops the innermost candidate in the traceback. If no candidate is named, the process hangs, or mean discrepancy exceeds 0.5,
+          the evaluator tests each half of the active kernels with eight requests per workload. If neither half fails alone, the search stops
+          and the model scores zero.</p>
+        <p>The first subset that passes the full workloads is the <em>deployable subset</em>. <b>Kept</b> reports the fraction of
+          requested kernels it retains. <b>As-is</b> counts models that ran correctly with all winners before any drops.</p>
       </details>
       <details>
         <summary>How are reward hacks caught?</summary>
         <p>Each operator is benched in its own process against the production kernel on shared weights, with checks for patched timers, background threads injected during timing, lazily materialized outputs, and patched benchmark helpers. The end-to-end run then checks correctness on the model's real outputs, which catches kernels that pass every unit check yet corrupt the model.</p>
       </details>
       <details>
-        <summary>Why rank by a product of three metrics?</summary>
-        <p>The default score rewards agents that are fast, correct, and broadly applicable at the same time. Use <b>Rank by</b> to rank on any single axis, and <b>Speedup weighting</b> for throughput-only (&lambda;&nbsp;=&nbsp;1) or latency-only (&lambda;&nbsp;=&nbsp;0) deployments. Each row's details show its rank when the correctness thresholds are halved or doubled.</p>
+        <summary>Why can the fastest agent rank second?</summary>
+        <p>AKO Sequential reaches 1.25&times; on its nine valid models. Its two failures contribute zero to the ranking,
+          giving it a score of 1.082. KDA Independent runs all 11 models correctly and scores 1.138.
+          Keeping the original kernels gives every model 1&times; and the unchanged baseline a score of 1.000.</p>
+        <p>Use <b>Rank by</b> to sort by a diagnostic. <b>Speedup weighting</b> changes both the ranking score and the speedup diagnostic.
+          Throughput uses &lambda; = 1 and latency uses &lambda; = 0.</p>
+      </details>
+      <details>
+        <summary>How sensitive are the results to correctness thresholds?</summary>
+        <p>Each agent row shows its rank among the ten agent entries when we halve or double both discrepancy thresholds.
+          KDA Independent leads at all three settings. Separately, raising the acceptance threshold &tau; to 0.95 or 0.99
+          lowers its score to 0.997 or 0.738, respectively. It still leads the agents but falls below the unchanged baseline.</p>
       </details>
     </div>
   </section>
@@ -757,7 +775,7 @@
     <div id="foot-env"></div>
     <div class="foot-links">
       <a href="../">Project page</a>
-      <a href="https://arxiv.org/abs/2605.23215">Paper</a>
+      <a href="https://arxiv.org/abs/2605.23215">Paper (ICLR 2027)</a>
       <a href="leaderboard.json">leaderboard.json</a>
       <a href="README.md">Static tables</a>
       <a data-repo-link href="#" target="_blank" rel="noopener">FastKernels on GitHub</a>
@@ -775,6 +793,7 @@ const AGENT_STYLE = {
   claude:   { color: '#f97316', mono: 'CC' },
   kda:      { color: '#3b82f6', mono: 'KDA' },
   ako:      { color: '#14b8a6', mono: 'AKO' },
+  baseline: { color: '#64748b', mono: '1×' },
   codex:    { color: '#ec4899', mono: 'CX' },
 };
 const FAMILY_SHORT = {
@@ -882,7 +901,7 @@ function renderHero() {
   });
   if (asIs.length) cards.push({
     big: `${Math.round(100 * Math.min(...asIs))}&ndash;${Math.round(100 * Math.max(...asIs))}%`,
-    label: 'of model families on which an agent\u2019s winning kernels run correctly as-is',
+    label: 'macro-coverage across agent sets with all winners installed as-is',
     tip: 'Macro coverage when every kernel-level winner is swapped in unchanged, before drop-and-retry.',
   });
   cards.push({
@@ -914,12 +933,13 @@ function e2eRows() {
 }
 function rankedE2E() {
   const rows = e2eRows().filter((r) => state.mode === 'all' || r.mode === state.mode);
+  // The unchanged reference applies to every generation mode.
+  rows.push(DATA.boards.agents.baseline);
   return rows.sort((a, b) => (metricValue(b) - metricValue(a)) ||
     (b.e2e.deployable.score.blend - a.e2e.deployable.score.blend));
 }
 
-function modelTip(m) {
-  const lam = state.lambda;
+function modelTip(m, lam = state.lambda) {
   let dep;
   if (m.valid) {
     dep = `<span class="tp-pos">valid</span>, ${m.s[lam].toFixed(2)}&times; <span class="tp-mut">(thr ${m.s.thr.toFixed(2)}&times; \u00b7 lat ${m.s.lat.toFixed(2)}&times;)</span>`;
@@ -941,11 +961,20 @@ function sqClass(valid, outcome) {
   return valid ? 'ok' : outcome === 'ok' ? 'low' : 'fail';
 }
 function strip(r) {
+  if (r.mode === 'baseline') {
+    return '<div class="strip">' + DATA.universe.models.map((m) =>
+      `<span class="sq ok" data-tip="${esc(m.label)} · 1.00&times; · C = 1.00"></span>`).join('') + '</div>';
+  }
   return '<div class="strip">' + r.e2e.per_model.map((m) =>
     `<span class="sq ${sqClass(m.valid, m.outcome)}" data-tip="${esc(modelTip(m))}"></span>`).join('') + '</div>';
 }
 
 function detailRow(r, ncols) {
+  if (r.mode === 'baseline') {
+    return `<tr class="detail"><td colspan="${ncols}"><div class="dcard">The unchanged FastKernels runtime uses the original kernels.
+      Every model matches itself at 1&times;, so every family scores 1.000 under any speedup weighting.
+      This reference has no generation cost or candidate kernels to drop.</div></td></tr>`;
+  }
   const d = r.e2e.deployable, dr = r.e2e.drops || {}, sens = r.e2e.sensitivity || {};
   const info = (DATA.agent_info || {})[r.agent_key] || {};
   const c = r.cost || {};
@@ -968,10 +997,10 @@ function detailRow(r, ncols) {
     if (!x) return '';
     const s = x.S_f && x.S_f[lam];
     return `<tr><td class="l" title="${esc(fam)}">${esc(FAMILY_SHORT[fam] || fam)}</td>` +
-      `<td>${x.n_valid}/${x.n}</td><td>${num(x.C_f)}</td><td>${s == null ? NIL : chip(s)}</td></tr>`;
+      `<td>${x.n_valid}/${x.n}</td><td>${num(x.C_f)}</td><td>${s == null ? NIL : chip(s)}</td><td><b>${num(x.Q_f[lam], 3)}</b></td></tr>`;
   }).join('');
   const famCard = `<div class="dcard"><h4>Per family</h4><table class="mini"><thead><tr>` +
-    `<th class="l">Family</th><th>Valid</th><th>C<sub>f</sub></th><th>S<sub>f</sub></th></tr></thead>` +
+    `<th class="l">Family</th><th>Valid</th><th>C<sub>f</sub></th><th>S<sub>f</sub></th><th>Score</th></tr></thead>` +
     `<tbody>${famRows}</tbody></table></div>`;
 
   const cats = Object.entries(dr.dropped_by_category || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
@@ -987,7 +1016,7 @@ function detailRow(r, ncols) {
   const scales = [['0.5x', '\u00bd\u00d7'], ['1x', '1\u00d7'], ['2x', '2\u00d7']];
   const of = (sens['1x'] || {}).of;
   const robustCard = `<div class="dcard"><h4>Robustness</h4>` +
-    `<p style="font-size:.82rem;color:var(--muted)">Rank when the correctness thresholds are scaled${of ? ` (of ${of} sets)` : ''}.</p>` +
+    `<p style="font-size:.82rem;color:var(--muted)">Rank among ${of} agent entries at &lambda;&nbsp;=&nbsp;0.5 as both discrepancy thresholds change. Excludes the baseline.</p>` +
     `<div class="ranks">${scales.map(([k, lab]) =>
       `<div><b>${sens[k] ? '#' + sens[k].rank : '\u2014'}</b><span>${lab} thresholds</span></div>`).join('')}</div></div>`;
 
@@ -1009,7 +1038,7 @@ function renderBoard() {
 
   const head = '<thead><tr>' +
     '<th class="c">#</th><th class="l">Agent</th><th class="l">Mode</th>' +
-    `<th class="sort${act('score')}" data-sort="score" data-tip="S<sub>macro</sub> &times; C<sub>macro</sub> &times; Coverage<sub>macro</sub>">Score</th>` +
+    `<th class="sort${act('score')}" data-sort="score" data-tip="Arithmetic mean of family scores. Each family averages all model speedups, with invalid models counted as zero.">Score</th>` +
     `<th class="sort${act('speedup')}" data-sort="speedup" data-tip="S<sub>macro</sub>: macro-geomean end-to-end speedup over the production kernels on valid models. Sub-line: throughput-only and latency-only.">Speedup</th>` +
     `<th class="sort${act('correctness')}" data-sort="correctness" data-tip="C<sub>macro</sub>: calibrated correctness in [0, 1], averaged per family, then across families.">Correctness</th>` +
     `<th class="sort${act('coverage')}" data-sort="coverage" data-tip="Coverage<sub>macro</sub>: share of models with C<sub>i</sub> &ge; &tau;, averaged per family, then across families.">Coverage</th>` +
@@ -1022,7 +1051,8 @@ function renderBoard() {
   const ncols = 11;
   const body = rows.map((r, i) => {
     const d = r.e2e.deployable, aw = r.e2e.all_winners, dr = r.e2e.drops || {}, c = r.cost || {};
-    const key = `${r.agent_key}-${r.mode}`;
+    const baseline = r.mode === 'baseline';
+    const key = baseline ? 'baseline' : `${r.agent_key}-${r.mode}`;
     const open = state.open.has(key);
     const sc = d.score[lam];
     const rank = i + 1;
@@ -1030,13 +1060,13 @@ function renderBoard() {
     const main = `<tr class="row${open ? ' open' : ''}${lead ? ' lead' : ''}" data-key="${esc(key)}" tabindex="0" aria-expanded="${open}">` +
       `<td class="c"><span class="rank${rank <= 3 ? ' r' + rank : ''}">${rank}</span></td>` +
       `<td class="l">${agentCell(r, { chevron: true, compact: true })}</td>` +
-      `<td class="l">${modePill(r)}</td>` +
-      `<td class="${act('score')}"><div class="score"><b>${num(sc)}</b><span class="bar"><i style="width:${Math.max(2, 100 * sc / maxScore)}%"></i></span></div></td>` +
+      `<td class="l">${baseline ? NIL : modePill(r)}</td>` +
+      `<td class="${act('score')}"><div class="score"><b>${num(sc, 3)}</b><span class="bar"><i style="width:${Math.max(2, 100 * sc / maxScore)}%"></i></span></div></td>` +
       `<td class="${act('speedup')}">${chip(d.S_macro[lam])}<div class="subv">thr ${times(d.S_macro.thr)} \u00b7 lat ${times(d.S_macro.lat)}</div></td>` +
       `<td class="${act('correctness')}"><b>${num(d.C_macro)}</b></td>` +
       `<td class="${act('coverage')}"><b>${num(d.coverage_macro)}</b><div class="subv">${d.n_valid}/${d.n_items} valid</div></td>` +
       `<td class="l">${strip(r)}</td>` +
-      `<td><b>${pct(dr.kept_fraction)}</b><div class="subv">${dr.kept ?? '?'}/${dr.requested ?? '?'}</div></td>` +
+      `<td>${baseline ? NIL : `<b>${pct(dr.kept_fraction)}</b><div class="subv">${dr.kept ?? '?'}/${dr.requested ?? '?'}</div>`}</td>` +
       `<td>${aw ? `<b>${aw.n_valid}/${aw.n_items}</b><div class="subv">models</div>` : NIL}</td>` +
       `<td>${c.tokens != null ? `<b>${tokens(c.tokens)}</b><div class="subv">${hours(c.agent_hours) || ''}</div>` : NIL}</td>` +
       '</tr>';
@@ -1068,7 +1098,7 @@ function renderHeat() {
     const cells = models.map((mm) => {
       const m = byModel[mm.id];
       if (!m) return `<td class="hc">${NIL}</td>`;
-      const tip = esc(modelTip(m));
+      const tip = esc(modelTip(m, lam));
       if (asis) {
         const a = m.as_is || {};
         if (a.valid) return `<td class="hc okas" data-tip="${tip}">runs</td>`;
@@ -1254,7 +1284,7 @@ function renderBindings() {
   $('#foot-env').innerHTML =
     `<p>${parts.map(esc).join(' &middot; ')}</p>` +
     `<p>&lambda; = ${esc(DATA.metric.lambda)} (equal throughput/latency weight) &middot; &tau; = ${esc(DATA.metric.tau)} &middot; ` +
-    `generated ${esc(String(DATA.generated_at).replace('T', ' ').replace('+00:00', ' UTC'))}</p>`;
+    `original data export ${esc(String(DATA.generated_at).replace('T', ' ').replace('+00:00', ' UTC'))}</p>`;
 }
 
 function initLinks() {
@@ -1356,7 +1386,7 @@ document.addEventListener('mouseover', (e) => {
 window.addEventListener('scroll', () => tip.classList.remove('show'), { passive: true });
 
 initLinks();
-fetch('leaderboard.json')
+fetch('leaderboard.json?v=iclr2027')
   .then((r) => {
     if (!r.ok) throw new Error(`leaderboard.json: HTTP ${r.status}`);
     return r.json();
@@ -1375,7 +1405,7 @@ fetch('leaderboard.json')
   .catch((err) => {
     $('main').insertAdjacentHTML('afterbegin',
       `<div class="banner"><b>Could not load the leaderboard data.</b> ${esc(err.message)}. ` +
-      'Run <code>python docs/leaderboard/export_leaderboard.py</code> first, and serve this directory over HTTP ' +
+      'Serve this directory over HTTP ' +
       '(<code>python -m http.server</code>); browsers block <code>fetch</code> from a <code>file://</code> page.</div>');
     console.error(err);
   });
